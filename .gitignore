@@ -1,0 +1,14 @@
+node_modules
+dist
+# Assets bruts haute définition (≈110 Mo) : on ne versionne que les .webp optimisés de public/themes
+assets-src
+android/app/build
+*.log
+.DS_Store
+# Android (le dossier android/ est versionné, pas ses fichiers générés)
+android/.gradle
+android/build
+android/app/release
+android/local.properties
+*.jks
+*.keystore

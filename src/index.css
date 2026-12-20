@@ -1,0 +1,1244 @@
+@import 'tailwindcss';
+
+/*
+ * Système de thèmes — couleurs : chaque thème redéfinit les mêmes variables.
+ * Tailwind les expose en classes (bg-parchment, text-ink, ring-accent…), donc les
+ * composants n'ont jamais de couleur codée en dur.
+ */
+[data-theme='vintage'] {
+  --mls-parchment: #f3ead8;
+  --mls-paper: #fbf6ea;
+  --mls-ink: #4a3424; /* encre sépia */
+  --mls-ink-soft: #7a5f49;
+  --mls-accent: #98553e; /* terre cuite des toits (contraste AA avec le papier) */
+  --mls-leaf: #7c8f5a;
+  --mls-leaf-ink: #5d6b43;
+  --mls-night: #34406b;
+  /* éditorial rétro : serif doux + machine à écrire légère pour les notes */
+  --mls-font-serif: 'EB Garamond', Georgia, serif;
+  --mls-font-hand: 'Courier Prime', 'Courier New', monospace;
+  --mls-hand-adjust: 0.36; /* la machine à écrire est large : on la garde discrète */
+}
+/* V2 : pastel printanier, tiré des illustrations (rose cerisier, vert matcha, bois clair) */
+[data-theme='sakura'] {
+  --mls-parchment: #fdf0f2;
+  --mls-paper: #fffafa;
+  --mls-ink: #5e4450; /* prune douce */
+  --mls-ink-soft: #806572;
+  --mls-accent: #b0486a; /* rose cerisier, assez soutenu pour du texte blanc (AA) */
+  --mls-leaf: #8fb784; /* vert matcha */
+  --mls-leaf-ink: #507645;
+  --mls-night: #4b4478;
+  /* poétique, fine et aérienne */
+  --mls-font-serif: 'Cormorant Garamond', Georgia, serif;
+  --mls-font-hand: 'Dancing Script', 'Segoe Script', cursive;
+  --mls-serif-adjust: 0.42; /* Cormorant a un petit œil : on le remonte pour la lisibilité */
+  --mls-hand-adjust: 0.35;
+}
+/* V3 Îlot minéral : travertin, sable, eau turquoise, terre cuite */
+[data-theme='mineral'] {
+  --mls-parchment: #f4efe6;
+  --mls-paper: #fbf9f4;
+  --mls-ink: #3f3a34; /* pierre sombre */
+  --mls-ink-soft: #706860;
+  --mls-accent: #9f5739; /* terre cuite (AA) */
+  --mls-leaf: #8a9a7b; /* sauge */
+  --mls-leaf-ink: #606d54;
+  --mls-night: #2f4a5c; /* mer de nuit */
+  /* géométrique douce, minimaliste */
+  --mls-font-serif: 'Jost', 'Helvetica Neue', sans-serif;
+  --mls-font-hand: 'Quicksand', 'Helvetica Neue', sans-serif;
+  --mls-serif-adjust: 0.41;
+  --mls-hand-adjust: 0.42;
+}
+
+@theme inline {
+  --color-parchment: var(--mls-parchment);
+  --color-paper: var(--mls-paper);
+  --color-ink: var(--mls-ink);
+  --color-ink-soft: var(--mls-ink-soft);
+  --color-accent: var(--mls-accent);
+  /* texte et pastilles : la version foncée (contraste AA) ; les dessins gardent var(--mls-leaf) */
+  --color-leaf: var(--mls-leaf-ink);
+  --color-night: var(--mls-night);
+  --font-serif: var(--mls-font-serif);
+  --font-hand: var(--mls-font-hand);
+  --shadow-cozy: 0 2px 0 color-mix(in srgb, var(--mls-ink) 12%, transparent), 0 6px 16px -6px color-mix(in srgb, var(--mls-ink) 35%, transparent);
+}
+
+@utility paper-card {
+  background: color-mix(in srgb, var(--mls-paper) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mls-ink) 18%, transparent);
+  border-radius: 14px;
+  box-shadow: var(--shadow-cozy);
+  backdrop-filter: blur(4px);
+}
+
+@utility bg-night-veil {
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--mls-night) 45%, white), var(--mls-night));
+  opacity: 0.55;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+/* app plein écran : jamais de glissement de page sur le côté */
+html,
+body {
+  overflow-x: clip;
+}
+/*
+ * Typo par thème : font-size-adjust aligne la hauteur des minuscules d'une police à l'autre,
+ * pour que les mêmes tailles (text-lg…) donnent un rendu équivalent quel que soit le thème.
+ */
+html {
+  font-size-adjust: var(--mls-serif-adjust, none);
+}
+.font-hand {
+  font-size-adjust: var(--mls-hand-adjust, none);
+}
+body {
+  margin: 0;
+  background: var(--mls-parchment);
+  color: var(--mls-ink);
+  font-family: var(--font-serif);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Panoramique : défilement fluide sans barre visible */
+.scene-scroller {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.scene-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* Bâtiments : léger grossissement au survol / toucher (scale 1.04 du cahier des charges) */
+.building-img {
+  transform-origin: 50% 80%;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 220ms ease;
+}
+.building:has(.building-hit:hover) .building-img,
+.building:has(.building-hit:focus-visible) .building-img {
+  transform: scale(1.04);
+  filter: drop-shadow(0 6px 10px rgb(74 52 36 / 0.25));
+}
+.building:has(.building-hit:active) .building-img {
+  transform: scale(0.98);
+}
+.building.is-opening .building-img {
+  transform: scale(1.08);
+}
+.building-label {
+  transition: transform 220ms ease;
+}
+.building:has(.building-hit:hover) .building-label {
+  transform: translate(-50%, -2px);
+}
+
+/* Arrivée d'écran douce */
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+}
+.screen-enter {
+  animation: screen-in 380ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter,
+  .building-img {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Hotspots des intérieurs : halo qui respire doucement + bulle qui flotte */
+@keyframes hotspot-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.04);
+  }
+}
+@keyframes bubble-float {
+  0%,
+  100% {
+    translate: -50% -100%;
+  }
+  50% {
+    translate: -50% calc(-100% - 4px);
+  }
+}
+.hotspot-glow {
+  background: radial-gradient(ellipse at center, rgb(255 236 190 / 0.55), rgb(255 236 190 / 0) 70%);
+  box-shadow: 0 0 0 2px rgb(255 246 220 / 0.55);
+  animation: hotspot-pulse 2.6s ease-in-out infinite;
+}
+.hotspot-bubble {
+  transform: none;
+  animation: bubble-float 3s ease-in-out infinite;
+}
+
+/* Carnet : arrive par le bas comme une feuille */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.sheet-enter {
+  animation: sheet-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotspot-glow,
+  .hotspot-bubble,
+  .sheet-enter {
+    animation: none;
+  }
+}
+
+/* Mascottes : balancement + respiration ancrés aux pattes (transform-origin posé en JS) */
+@keyframes mascot-sway {
+  0%,
+  100% {
+    rotate: -1.5deg;
+  }
+  50% {
+    rotate: 1.5deg;
+  }
+}
+@keyframes mascot-breathe {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1 1.03;
+  }
+}
+@keyframes mascot-bounce {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+  45% {
+    transform: translateY(-14%) scale(0.95, 1.06);
+  }
+  70% {
+    transform: translateY(0) scale(1.05, 0.95);
+  }
+  85% {
+    transform: translateY(-3%) scale(1, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+@keyframes mascot-particle {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-30%, -140%) scale(1.15);
+  }
+}
+.mascot-sway {
+  animation: mascot-sway 4.2s ease-in-out infinite;
+}
+.mascot-breathe {
+  animation: mascot-breathe 3s ease-in-out infinite;
+}
+.mascot-breathe.is-sleeping {
+  animation-duration: 4.2s; /* respiration plus lente quand elles dorment */
+}
+.mascot-bounce {
+  animation: mascot-bounce 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.mascot-particle {
+  animation: mascot-particle 900ms ease-out forwards;
+  text-shadow: 0 1px 0 rgb(255 250 240 / 0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-sway,
+  .mascot-breathe {
+    animation: none;
+  }
+}
+
+/* ——— Carnets ——— */
+.notebook-header {
+  background: linear-gradient(to bottom, var(--mls-parchment) 70%, transparent);
+}
+.page-card {
+  background:
+    linear-gradient(color-mix(in srgb, var(--mls-paper) 96%, transparent), color-mix(in srgb, var(--mls-paper) 96%, transparent)),
+    repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--mls-ink) 6%, transparent) 31px 32px);
+  border: 1px solid color-mix(in srgb, var(--mls-ink) 14%, transparent);
+  border-radius: 18px;
+  box-shadow: var(--shadow-cozy);
+}
+.pager {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.pager::-webkit-scrollbar {
+  display: none;
+}
+.polaroid {
+  background: #fffdf8;
+  padding: 8px 8px 28px;
+  box-shadow: 0 2px 8px rgb(74 52 36 / 0.2);
+}
+.board-card {
+  background: #fffdf8;
+  box-shadow: 0 3px 10px rgb(74 52 36 / 0.18);
+}
+.board-card.is-note {
+  background: #fbefc6;
+}
+.board-pin {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #e8a493, var(--mls-accent));
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.25);
+  z-index: 1;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Bulles de dialogue */
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.92;
+  }
+}
+.bubble-in {
+  animation: bubble-in 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-origin: bottom center;
+}
+
+/* Interrupteur cosy (checkbox role=switch) */
+.switch {
+  appearance: none;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mls-ink) 18%, transparent);
+  position: relative;
+  transition: background 200ms;
+  cursor: pointer;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--mls-paper);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: translate 200ms;
+}
+.switch:checked {
+  background: var(--mls-accent);
+}
+.switch:checked::after {
+  translate: 22px 0;
+}
+.switch:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--mls-accent) 50%, transparent);
+  outline-offset: 2px;
+}
+
+/* Visite de la mascotte compagne : elle glisse depuis le bord, puis repart */
+@keyframes companion-in {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.companion-in {
+  animation: companion-in 520ms cubic-bezier(0.3, 0.8, 0.4, 1) both;
+}
+.companion-out {
+  animation: companion-in 520ms cubic-bezier(0.6, 0, 0.8, 0.4) reverse both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion-in,
+  .companion-out {
+    animation-duration: 1ms;
+  }
+}
+
+/*
+ * Mode concentration : quand on écrit (un champ a le focus) ou qu'on dessine,
+ * les boutons des carnets s'effacent pour laisser toute la place à la page.
+ */
+.notebook-chrome {
+  transition: opacity 300ms ease;
+}
+body:has(:is(input:not([type='file']):not([type='range']):not([type='checkbox']), textarea, [contenteditable='true']):focus) .notebook-chrome,
+body.is-drawing .notebook-chrome {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Atelier : curseurs fins aux couleurs du thème */
+.atelier-range {
+  accent-color: var(--mls-accent);
+  height: 28px;
+}
+
+/* ---------------------------------------------------------------- Lettres au futur */
+.envelope {
+  background: linear-gradient(160deg, #f6ead2, #ead6b2);
+  border: 1px solid rgba(74, 52, 36, 0.15);
+}
+.envelope::before,
+.envelope::after {
+  /* les deux rabats latéraux */
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 55%;
+  height: 100%;
+  background: rgba(120, 85, 50, 0.07);
+}
+.envelope::before {
+  left: 0;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+.envelope::after {
+  right: 0;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.envelope-flap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 58%;
+  background: linear-gradient(180deg, #efdcb9, #e5cc9f);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 2px 2px rgba(74, 52, 36, 0.15));
+  z-index: 1;
+}
+.wax-seal {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  translate: -50% -50%;
+  border-radius: 46% 54% 50% 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mls-accent) 70%, white), var(--mls-accent) 60%, color-mix(in srgb, var(--mls-accent) 70%, black));
+  color: rgba(255, 245, 230, 0.85);
+  font-size: 1.4rem;
+  box-shadow: 0 3px 6px rgba(60, 30, 10, 0.35);
+}
+.envelope-ready .wax-seal {
+  animation: seal-glow 2.4s ease-in-out infinite;
+}
+@keyframes seal-glow {
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--mls-accent) 25%, transparent), 0 3px 6px rgba(60, 30, 10, 0.35);
+  }
+}
+.wax-seal-drop {
+  animation: seal-drop 700ms cubic-bezier(0.2, 1.6, 0.4, 1) both 200ms;
+}
+@keyframes seal-drop {
+  from {
+    scale: 2.4;
+    opacity: 0;
+  }
+}
+.seal-anim {
+  animation: seal-away 600ms ease-in both 900ms;
+}
+@keyframes seal-away {
+  to {
+    translate: 0 -30px;
+    opacity: 0.2;
+  }
+}
+.letter-unfold {
+  animation: letter-unfold 600ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  transform-origin: 50% 0;
+}
+@keyframes letter-unfold {
+  from {
+    transform: perspective(800px) rotateX(-70deg);
+    opacity: 0;
+  }
+}
+.letter-lines {
+  background-image: linear-gradient(transparent calc(2rem - 1px), color-mix(in srgb, var(--mls-ink) 14%, transparent) calc(2rem - 1px));
+  background-size: 100% 2rem;
+  background-attachment: local;
+}
+
+/* ---------------------------------------------------------------- Météo de l'humeur sur la carte */
+.wx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 160;
+  overflow: hidden;
+  transition: opacity 1.2s ease;
+}
+.wx > * {
+  position: absolute;
+  inset: 0;
+}
+.wx-tint-grey {
+  background: rgba(70, 80, 100, 0.13);
+}
+.wx-tint-storm {
+  background: rgba(40, 46, 70, 0.24);
+}
+.wx-tint-snow {
+  background: rgba(225, 235, 248, 0.22);
+}
+.wx-sun {
+  background: radial-gradient(circle at 82% 6%, rgba(255, 214, 120, 0.55), rgba(255, 214, 120, 0.12) 35%, transparent 60%);
+  animation: wx-pulse 7s ease-in-out infinite;
+}
+.wx-rays {
+  inset: -40%;
+  background: repeating-conic-gradient(from 0deg at 82% 6%, rgba(255, 230, 160, 0.12) 0 6deg, transparent 6deg 18deg);
+  mask-image: radial-gradient(circle at 82% 6%, black, transparent 55%);
+  animation: wx-turn 80s linear infinite;
+}
+@keyframes wx-pulse {
+  50% {
+    opacity: 0.7;
+  }
+}
+@keyframes wx-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+.wx-rain,
+.wx-rain2 {
+  inset: -200px 0 0 0;
+  background-image: var(--wx-drops);
+  background-size: 180px 200px;
+  animation: wx-fall 0.7s linear infinite;
+  opacity: 0.75;
+}
+.wx-rain2 {
+  background-size: 260px 300px;
+  animation-duration: 1.05s;
+  opacity: 0.45;
+}
+.wx-snow,
+.wx-snow2 {
+  inset: -200px 0 0 0;
+  background-image: var(--wx-flakes);
+  background-size: 200px 200px;
+  animation: wx-fall 9s linear infinite;
+}
+.wx-snow2 {
+  background-size: 300px 300px;
+  animation-duration: 14s;
+  opacity: 0.7;
+}
+@keyframes wx-fall {
+  to {
+    translate: 0 200px;
+  }
+}
+.wx-cloud {
+  inset: auto;
+  width: 70%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%);
+  filter: blur(6px);
+  animation: wx-drift 70s linear infinite;
+}
+@keyframes wx-drift {
+  from {
+    translate: -80% 0;
+  }
+  to {
+    translate: 160% 0;
+  }
+}
+.wx-fog {
+  background: linear-gradient(to top, rgba(245, 245, 248, 0.55), rgba(245, 245, 248, 0.15) 55%, transparent 80%);
+  animation: wx-pulse 9s ease-in-out infinite;
+}
+.wx-flash {
+  background: rgba(255, 255, 240, 0.6);
+  opacity: 0;
+  animation: wx-flash 11s linear infinite;
+}
+@keyframes wx-flash {
+  0%,
+  93%,
+  95%,
+  100% {
+    opacity: 0;
+  }
+  94%,
+  96% {
+    opacity: 1;
+  }
+}
+.wx-rainbow {
+  inset: auto -20% auto -20%;
+  top: 8%;
+  height: 80%;
+  border-radius: 50% 50% 0 0;
+  background: radial-gradient(circle at 50% 100%, transparent 56%, rgba(229, 127, 127, 0.36) 57%, rgba(242, 181, 68, 0.36) 60%, rgba(140, 207, 126, 0.36) 63%, rgba(111, 182, 226, 0.36) 66%, rgba(155, 139, 226, 0.3) 69%, transparent 71%);
+  mask-image: linear-gradient(to bottom, black 40%, transparent 85%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wx *,
+  .envelope-ready .wax-seal,
+  .wax-seal-drop,
+  .seal-anim,
+  .letter-unfold {
+    animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- Boulangerie & serre */
+.tea-steam {
+  animation: tea-steam 2.4s ease-in-out infinite;
+  opacity: 0;
+}
+@keyframes tea-steam {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+.water-drop {
+  animation: water-drop 0.9s ease-in both;
+}
+@keyframes water-drop {
+  from {
+    translate: 0 -10px;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 70px;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tea-steam,
+  .water-drop {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* ---------------------------------------------------------------- Saisons et lune sur la carte */
+.sfx-fall {
+  inset: -320px -40px 0 -40px !important;
+  background-image: var(--sfx-tile);
+  opacity: 0.8;
+  animation: sfx-fall 22s linear infinite;
+}
+.sfx-leaves {
+  animation-duration: 26s;
+  opacity: 0.75;
+}
+@keyframes sfx-fall {
+  0% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 24px 160px;
+  }
+  100% {
+    translate: 0 320px;
+  }
+}
+.sfx-motes {
+  inset: 0 0 -300px 0 !important;
+  background-image: var(--sfx-tile);
+  opacity: 0.7;
+  animation: sfx-rise 40s linear infinite;
+}
+@keyframes sfx-rise {
+  to {
+    translate: 0 -300px;
+  }
+}
+.sfx-firefly {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff2a8;
+  box-shadow: 0 0 8px 3px rgba(255, 236, 140, 0.7);
+  opacity: 0;
+  animation: sfx-blink 5s ease-in-out infinite;
+}
+@keyframes sfx-blink {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  40%,
+  60% {
+    opacity: 0.95;
+  }
+  50% {
+    translate: 6px -8px;
+  }
+}
+.sfx-frost {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(235, 243, 252, 0.38) 88%, rgba(240, 247, 255, 0.6));
+}
+.sfx-moon {
+  inset: 11% auto auto 62% !important;
+}
+.sfx-moon-glow {
+  filter: drop-shadow(0 0 10px rgba(255, 246, 210, 0.55));
+}
+@media (prefers-reduced-motion: reduce) {
+  .sfx-firefly {
+    animation: none !important;
+    opacity: 0.7;
+  }
+}
+
+/* ---------------------------------------------------------------- Visiteurs */
+.knock-shake {
+  animation: knock 3.2s ease-in-out infinite;
+}
+@keyframes knock {
+  0%,
+  80%,
+  100% {
+    rotate: 0deg;
+  }
+  84%,
+  92% {
+    rotate: -2deg;
+  }
+  88%,
+  96% {
+    rotate: 2deg;
+  }
+}
+.visitor-arrive {
+  animation:
+    visitor-in 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both,
+    visitor-bob 3.6s ease-in-out 0.9s infinite;
+}
+@keyframes visitor-in {
+  from {
+    opacity: 0;
+    translate: 40% 4%;
+  }
+}
+@keyframes visitor-bob {
+  50% {
+    translate: 0 -2%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knock-shake,
+  .visitor-arrive {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Mode doux (« je suis pas ok ») */
+.calm {
+  background: radial-gradient(ellipse at 50% 70%, #5a3b33 0%, #2e1f24 55%, #1b1419 100%);
+}
+.calm-enter {
+  animation: calm-in 1.6s ease both;
+}
+.calm-leave {
+  animation: calm-out 1.6s ease both;
+}
+@keyframes calm-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes calm-out {
+  to {
+    opacity: 0;
+  }
+}
+.calm-glow {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 150vmin;
+  height: 150vmin;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 200, 130, 0.55), rgba(255, 170, 110, 0.2) 38%, transparent 66%);
+  will-change: transform, opacity;
+}
+.calm-glow-in {
+  transition:
+    transform 4s ease-in-out,
+    opacity 4s ease-in-out;
+  transform: scale(1.12);
+  opacity: 1;
+}
+.calm-glow-out {
+  transition:
+    transform 6s ease-in-out,
+    opacity 6s ease-in-out;
+  transform: scale(0.86);
+  opacity: 0.7;
+}
+.calm-glow-idle {
+  animation: calm-flicker 9s ease-in-out infinite;
+}
+@keyframes calm-flicker {
+  50% {
+    transform: scale(1.05);
+    opacity: 0.8;
+  }
+}
+.calm-line {
+  animation: calm-line 1.8s ease both;
+}
+@keyframes calm-line {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.calm-bear {
+  animation: calm-bear-in 2.4s cubic-bezier(0.2, 0.8, 0.3, 1) 0.4s both;
+}
+.calm-bear img {
+  filter: drop-shadow(0 0 24px rgba(255, 190, 120, 0.25));
+  transform-origin: 50% 90%;
+  animation: calm-breathe 5s ease-in-out infinite;
+}
+@keyframes calm-bear-in {
+  from {
+    opacity: 0;
+    transform: translateY(30%);
+  }
+}
+@keyframes calm-breathe {
+  50% {
+    transform: scaleY(1.025);
+  }
+}
+.calm-bear img.calm-hug {
+  animation:
+    calm-hug 0.9s ease,
+    calm-breathe 5s ease-in-out 0.9s infinite;
+}
+@keyframes calm-hug {
+  40% {
+    transform: scale(1.08, 0.96);
+  }
+}
+.calm-heart {
+  translate: -50% 0;
+  animation: calm-heart 1.6s ease-out both;
+}
+@keyframes calm-heart {
+  to {
+    opacity: 0;
+    translate: -50% -60px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calm-glow-in,
+  .calm-glow-out {
+    transition: none;
+  }
+  .calm-glow-idle,
+  .calm-bear,
+  .calm-bear img,
+  .calm-heart,
+  .calm-line {
+    animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- Wrapped du mois */
+.wrapped-bar {
+  width: 0;
+  animation: wrapped-bar linear forwards;
+}
+@keyframes wrapped-bar {
+  to {
+    width: 100%;
+  }
+}
+.wrapped-slide {
+  animation: wrapped-in 0.6s ease both;
+}
+@keyframes wrapped-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+.wrapped-pop {
+  animation: wrapped-pop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both;
+}
+@keyframes wrapped-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-slide,
+  .wrapped-pop {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Plume, le pigeon voyageur */
+.plume-in {
+  animation:
+    plume-in 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) both,
+    plume-hover 2.8s ease-in-out 1.4s infinite;
+}
+.plume-away {
+  animation: plume-away 1.3s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+@keyframes plume-in {
+  from {
+    opacity: 0;
+    transform: translate(-120%, -60%) rotate(-12deg) scale(0.7);
+  }
+}
+@keyframes plume-hover {
+  50% {
+    transform: translateY(-5%);
+  }
+}
+@keyframes plume-away {
+  to {
+    opacity: 0;
+    transform: translate(140%, -90%) rotate(10deg) scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plume-in,
+  .plume-away {
+    animation: none;
+  }
+}
+
+/* ── Paysage vivant de la carte (sky/mapfx) ─────────────────────────────── */
+.water-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+.water-fx > i {
+  position: absolute;
+  /* juste de quoi glisser d'une tuile : des calques plus grands coûtent cher en mémoire GPU */
+  inset: -80px -160px;
+  --tx: 96px;
+  --ty: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='40'%3E%3Cpath d='M0 10q12-6 24 0t24 0 24 0 24 0M-12 30q12-6 24 0t24 0 24 0 24 0 24 0' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-dasharray='14 10 30 8'/%3E%3C/svg%3E");
+  background-size: var(--tx) var(--ty);
+  opacity: 0.45;
+  animation: water-flow 7s linear infinite;
+  will-change: transform;
+}
+.water-fx > i + i {
+  --tx: 150px;
+  --ty: 62px;
+  /* ridules plus foncées : on voit l'eau couler même quand elle est pâle */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='62'%3E%3Cpath d='M0 16q19-8 37 0t38 0 37 0 38 0M-19 46q19-8 37 0t38 0 37 0 38 0 37 0' fill='none' stroke='%23476f8c' stroke-width='1.8' stroke-linecap='round' stroke-dasharray='22 16 40 12'/%3E%3C/svg%3E");
+  opacity: 0.2;
+  animation-duration: 11s;
+  animation-name: water-flow-2;
+}
+/* l'eau respire : un léger scintillement qui va et vient */
+.water-fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 60% at 30% 40%, rgb(255 255 255 / 0.18), transparent 60%);
+  animation: water-glint 5.5s ease-in-out infinite alternate;
+}
+.water-fx[data-theme-water='mineral'] > i {
+  animation-duration: 14s;
+  opacity: 0.3;
+}
+.water-fx[data-theme-water='mineral'] > i + i {
+  animation-duration: 20s;
+}
+.water-fx.is-rain > i {
+  animation-duration: 4s;
+  opacity: 0.5;
+}
+.water-fx.is-cold {
+  filter: saturate(0.6) brightness(1.08);
+}
+.water-fx.is-cold > i {
+  animation-duration: 16s;
+}
+@keyframes water-flow {
+  to {
+    transform: translate(var(--tx), calc(var(--ty) * -1));
+  }
+}
+@keyframes water-flow-2 {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(calc(var(--tx) * -1), calc(var(--ty) * 0.5));
+  }
+}
+@keyframes water-glint {
+  from {
+    opacity: 0.2;
+    transform: translateX(-6%);
+  }
+  to {
+    opacity: 0.9;
+    transform: translateX(6%);
+  }
+}
+
+.snow-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(244 247 252 / 0.16), rgb(244 247 252 / 0.06));
+  animation: fx-in 1.2s ease both;
+}
+.snow-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 1px 0.5px rgb(120 140 170 / 0.35));
+  animation: fx-in 1.6s ease both;
+}
+.snow-cap {
+  filter: drop-shadow(0 1px 0.6px rgb(110 130 160 / 0.45));
+  animation: fx-in 1.6s ease both;
+}
+.wet-wash {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgb(50 68 92 / 0.13);
+  animation: fx-in 1.2s ease both;
+}
+.wet-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  background: linear-gradient(100deg, rgb(220 235 255 / 0.25) 0%, rgb(255 255 255 / 0.75) 48%, rgb(220 235 255 / 0.25) 56%, rgb(220 235 255 / 0.3) 100%);
+  background-size: 300% 100%;
+  background-position: 50% 0;
+  opacity: 0.4;
+}
+.wet-sheen.is-sprite {
+  mask-size: contain;
+  -webkit-mask-size: contain;
+  mask-position: center;
+  -webkit-mask-position: center;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+@keyframes wet-glint {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes fx-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .water-fx > i,
+  .water-fx::after,
+  .wet-sheen {
+    animation: none;
+  }
+}
+
+/* ── Accessibilité (WCAG 2.2 AA) ───────────────────────────────────────── */
+/* focus toujours visible au clavier, au lecteur d'écran et à la manette */
+:focus-visible {
+  outline: 3px solid var(--mls-ink);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+/* textes secondaires plus contrastés (réglage) */
+html[data-contrast='more'][data-theme] {
+  --mls-ink-soft: var(--mls-ink);
+}
+/* animations réduites (réglage de l'app ou du téléphone) ; la respiration guidée reste, elle est lente et voulue */
+html[data-motion='reduce'] *:not(.keep-motion),
+html[data-motion='reduce'] *:not(.keep-motion)::before,
+html[data-motion='reduce'] *:not(.keep-motion)::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion='reduce'] .wx,
+html[data-motion='reduce'] .water-fx > i,
+html[data-motion='reduce'] .water-fx::after {
+  /* pluie, neige et rides figées : on garde l'ambiance, sans mouvement */
+  animation: none !important;
+}
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Intro : entrée des cartes et petit « pop » de l'icône */
+@keyframes ob-in {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.ob-in { animation: ob-in 380ms cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+@keyframes ob-pop {
+  0% { scale: 0.4; rotate: -12deg; }
+  70% { scale: 1.12; rotate: 4deg; }
+  100% { scale: 1; rotate: 0deg; }
+}
+.ob-pop { animation: ob-pop 520ms 120ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+/* Météo vue à travers les vitres des intérieurs (sky/mapfx/WindowWeather) */
+.wx.wx-glass {
+  z-index: auto;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+}
+.wx-glass-wash { background: transparent; }
+.wx-glass-wash.is-snow { background: rgba(214, 222, 236, 0.5); }
+.wx-glass-wash.is-snow.is-night { background: rgba(200, 212, 235, 0.32); }
+.wx-glass-wash.is-mist { background: rgba(246, 246, 248, 0.55); }
+.wx-glass-wash.is-cloudy { background: rgba(200, 206, 216, 0.32); }
+.wx-glass-wash.is-rain { background: rgba(150, 165, 185, 0.35); }
+.wx-glass-wash.is-storm { background: rgba(95, 105, 130, 0.45); }
+.wx-glass-wash.is-sun:not(.is-night) { background: rgba(255, 226, 150, 0.18); }
+/* sur un ciel pâle, flocons plus serrés et cernés, gouttes plus sombres, pour qu'on les voie */
+.wx-glass .wx-snow { background-size: 100px 100px; }
+.wx-glass .wx-snow2 { background-size: 200px 200px; opacity: 0.85; }
+.wx-glass .wx-rain,
+.wx-glass .wx-rain2 { filter: brightness(0.45) saturate(1.4); }
+
+/* ── Fluidité ─────────────────────────────────────────────────────────── */
+/* les couches animées passent par le GPU (transform seulement) */
+.wx-rain, .wx-rain2, .wx-snow, .wx-snow2, .wx-cloud { will-change: transform; }
+.wx, .water-fx { contain: strict; }
+/* app en arrière-plan, ou une fenêtre ouverte par-dessus la scène : le décor s'arrête de bouger */
+html[data-paused] *,
+html[data-paused] *::before,
+html[data-paused] *::after,
+html[data-modal] .wx *,
+html[data-modal] .water-fx > i,
+html[data-modal] .water-fx::after,
+html[data-modal] .mascot-sway,
+html[data-modal] .mascot-breathe {
+  animation-play-state: paused !important;
+}
+/* mode léger (réglage, ou téléphone qui peine) : on garde l'ambiance, presque sans mouvement */
+html[data-perf='lite'] .water-fx::after,
+html[data-perf='lite'] .wx-cloud,
+html[data-perf='lite'] .wx-rays,
+html[data-perf='lite'] .wx-sun,
+html[data-perf='lite'] .wx-fog,
+html[data-perf='lite'] .sfx-motes,
+html[data-perf='lite'] .sfx-firefly,
+html[data-perf='lite'] .mascot-sway,
+html[data-perf='lite'] .mascot-breathe,
+html[data-perf='lite'] .hotspot-glow,
+html[data-perf='lite'] .hotspot-bubble,
+html[data-perf='lite'] .wet-sheen {
+  animation: none !important;
+}
+html[data-perf='lite'] .wx-snow2,
+html[data-perf='lite'] .wx-rain2,
+html[data-perf='lite'] .wx-cloud { display: none; }
+html[data-perf='lite'] .wx-snow { animation-duration: 14s; }
+html[data-perf='lite'] .wx-rain { animation-duration: 1s; }
+html[data-perf='lite'] .water-fx > i + i { display: none; }
+html[data-perf='lite'] .water-fx > i { animation-duration: 14s; }
